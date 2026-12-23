@@ -181,6 +181,7 @@ body.viewer.vwLay .props{display:none!important}body.viewer.vwLay #vwFab button{
 body.viewer #wkHelp span{display:none}body.viewer .hud{display:none}
 }
 @media(max-height:520px){body.viewer .lvbar{top:6px!important}body.viewer.vwLay .cvw:not(.is3d) .zbar,body.viewer.vwLay .cvw.is3d .v3ui{max-height:70dvh}}
+#wkJoy{position:absolute;left:22px;bottom:calc(26px + env(safe-area-inset-bottom));width:136px;height:136px;border-radius:50%;background:rgba(15,23,42,.35);border:2px solid rgba(255,255,255,.55);touch-action:none;z-index:9;backdrop-filter:blur(2px)}#wkJoy .kn{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;background:rgba(255,255,255,.85);box-shadow:0 2px 8px rgba(0,0,0,.3)}#wkExit{position:absolute;left:12px;top:12px;z-index:9;background:rgba(15,23,42,.7);color:#fff;border:1px solid rgba(255,255,255,.4);border-radius:10px;padding:8px 12px;font-size:14px}
 .lvbar{position:absolute;left:10px;top:58px;display:flex;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:4px;z-index:4}.lvbar button{font-size:12.5px;padding:4px 9px;border-radius:7px;border:1px solid transparent;background:none;color:var(--ink);cursor:pointer}.lvbar button.on{background:#1d4ed8;color:#fff}.lvbar button:hover:not(.on){background:var(--line)}
 .hud{position:absolute;left:10px;bottom:10px;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}
 .tip{position:absolute;left:12px;right:12px;top:10px;z-index:2;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:7px 12px;font-size:13.5px;line-height:1.4;pointer-events:none;box-shadow:0 2px 10px rgba(0,0,0,.06)}
@@ -340,6 +341,7 @@ body.v-sheets .work{display:none}body:not(.v-sheets) .spec{display:none}
     <div class="fl"><button type="button" id="bDone">Закончить стену</button><button type="button" id="bGuides">Убрать направляющие</button></div>
     <div id="lenBox" aria-hidden="true"></div>
     <input id="dimEdit" type="number" step="10" aria-label="Новая длина, мм">
+    <div id="wkJoy" style="display:none"><div class="kn"></div></div><button type="button" id="wkExit" style="display:none">✕ Выйти из прогулки</button>
     <div id="wkHelp" style="display:none"><button type="button" data-wk="tl" aria-label="Повернуть влево">⟲</button><button type="button" data-wk="fw" aria-label="Вперёд">▲</button><button type="button" data-wk="bw" aria-label="Назад">▼</button><button type="button" data-wk="tr" aria-label="Повернуть вправо">⟳</button><span>W/S ↑↓ — идти · A/D — вбок · ←/→ — поворот · мышь — осмотреться · клик или E — открыть/закрыть дверь, окно · колесо — рост · Esc — выход</span></div>
     <input id="rmEdit" type="text" aria-label="Наименование помещения" placeholder="Наименование помещения">
     <div class="menu" id="cMenu" style="position:absolute;top:0;right:auto"></div>
@@ -4175,12 +4177,18 @@ function walkStart(){if(!R3)return;const rm=S.rooms.map(r=>({r,A:(roomRes[r.id]|
   walk={x:c[0],z:c[1],yaw:0,pitch:-0.05,eye:1600,last:performance.now()};
   {const R=Z.find(R=>c[0]>R[0]&&c[0]<R[2]&&c[1]>R[1]&&c[1]<R[3]);if(R){if(R[2]-R[0]>=R[3]-R[1]){walk.yaw=Math.PI/2;walk.x=R[0]+500;walk.z=(R[1]+R[3])/2}else{walk.yaw=0;walk.z=R[1]+500;walk.x=(R[0]+R[2])/2}}}R3.controls.enabled=false;cvw.classList.add('walking');$('v3walk').classList.add('p');
   if(R3.inLight){R3.scene.remove(R3.inLight)}R3.inLight=new THREE.PointLight(0xffffff,.45,14,1.2);R3.scene.add(R3.inLight);
-  walk.lab=v3opt.lab;if(v3opt.lab){v3opt.lab=false;build3D()}walkCam();$('wkHelp').style.display='flex';toast('Прогулка: W/S или ↑/↓ — вперёд/назад, A/D — вбок, тяни мышью — осмотреться, Esc — выход')}
-function walkEnd(){if(!walk)return;const lb=walk.lab;walk=null;wkKeys.clear();if(R3){R3.controls.enabled=true;if(R3.inLight){R3.scene.remove(R3.inLight);R3.inLight=null}}cvw.classList.remove('walking');$('v3walk').classList.remove('p');$('wkHelp').style.display='none';if(lb){v3opt.lab=true;build3D()}}
+  walk.lab=v3opt.lab;if(v3opt.lab){v3opt.lab=false;build3D()}walkCam();$('wkHelp').style.display='flex';if(matchMedia('(pointer:coarse)').matches){$('wkHelp').style.display='none';$('wkJoy').style.display='none';$('wkExit').style.display='none';$('wkJoy').style.display='block';$('wkExit').style.display='block'}try{vwWalls()}catch(e){}toast('Прогулка: W/S или ↑/↓ — вперёд/назад, A/D — вбок, тяни мышью — осмотреться, Esc — выход')}
+{const J=()=>$('wkJoy');let jid=null,jc=null;
+  document.addEventListener('pointerdown',e=>{const j=e.target.closest&&e.target.closest('#wkJoy');if(!j||!walk)return;e.preventDefault();e.stopPropagation();jid=e.pointerId;const r=j.getBoundingClientRect();jc=[r.left+r.width/2,r.top+r.height/2,r.width/2];mv(e)},true);
+  const kn=()=>J().querySelector('.kn');function mv(e){if(e.pointerId!==jid||!walk)return;let dx=e.clientX-jc[0],dy=e.clientY-jc[1];const L=Math.hypot(dx,dy),R=jc[2]-10;if(L>R){dx*=R/L;dy*=R/L}kn().style.transform=`translate(${dx}px,${dy}px)`;const nx=dx/R,ny=dy/R,dz=v=>Math.abs(v)<.15?0:v;walk.js=dz(nx)*.8;walk.jf=-dz(ny)}
+  document.addEventListener('pointermove',e=>{if(e.pointerId===jid){e.stopPropagation();e.preventDefault();mv(e)}},true);
+  const up=e=>{if(e.pointerId!==jid)return;jid=null;kn().style.transform='';if(walk){walk.jf=0;walk.js=0}};document.addEventListener('pointerup',up,true);document.addEventListener('pointercancel',up,true);
+  document.addEventListener('click',e=>{if(e.target.id==='wkExit'){walkEnd();try{vwWalls()}catch(_){}}})}
+function walkEnd(){if(!walk)return;const lb=walk.lab;walk=null;wkKeys.clear();if(R3){R3.controls.enabled=true;if(R3.inLight){R3.scene.remove(R3.inLight);R3.inLight=null}}cvw.classList.remove('walking');$('v3walk').classList.remove('p');$('wkHelp').style.display='none';$('wkJoy').style.display='none';$('wkExit').style.display='none';if(lb){v3opt.lab=true;build3D()}}
 function walkStop(){if(!walk)return;walkEnd();fit3D('iso')}
 function walkCam(){const cam=R3.camera,y=walk.eye*M3;cam.position.set(walk.x*M3,y,walk.z*M3);const d=[Math.cos(walk.pitch)*Math.sin(walk.yaw),Math.sin(walk.pitch),Math.cos(walk.pitch)*Math.cos(walk.yaw)];cam.lookAt(cam.position.x+d[0],y+d[1],cam.position.z+d[2]);if(R3.inLight)R3.inLight.position.set(walk.x*M3,2.0,walk.z*M3)}
 function walkTick(){if(!walk||!view3d)return;const now=performance.now(),dt=Math.min(.05,(now-walk.last)/1000);walk.last=now;
-  let f=0,sd=0,turn=0;if(wkKeys.has('KeyW')||wkKeys.has('ArrowUp')||walk.fw)f+=1;if(wkKeys.has('KeyS')||wkKeys.has('ArrowDown')||walk.bw)f-=1;if(wkKeys.has('KeyA'))sd-=1;if(wkKeys.has('KeyD'))sd+=1;if(wkKeys.has('ArrowLeft')||walk.tl)turn+=1;if(wkKeys.has('ArrowRight')||walk.tr)turn-=1;
+  let f=0,sd=0,turn=0;if(wkKeys.has('KeyW')||wkKeys.has('ArrowUp')||walk.fw)f+=1;if(wkKeys.has('KeyS')||wkKeys.has('ArrowDown')||walk.bw)f-=1;if(wkKeys.has('KeyA'))sd-=1;if(wkKeys.has('KeyD'))sd+=1;if(wkKeys.has('ArrowLeft')||walk.tl)turn+=1;if(wkKeys.has('ArrowRight')||walk.tr)turn-=1;f+=walk.jf||0;sd+=walk.js||0;
   walk.yaw+=turn*dt*1.8;const sp=(wkKeys.has('ShiftLeft')||wkKeys.has('ShiftRight')?2600:1300)*dt;
   if(f||sd){const fx=Math.sin(walk.yaw),fz=Math.cos(walk.yaw),rx=-fz,rz=fx;const dx=(fx*f+rx*sd)*sp,dz=(fz*f+rz*sd)*sp;const a=[walk.x,walk.z],L=Math.hypot(dx,dz),b=[walk.x+dx,walk.z+dz],probe=[walk.x+dx/L*(L+250),walk.z+dz/L*(L+250)];
     if(!walkBlocked(a,probe)){walk.x=b[0];walk.z=b[1]}else{// скольжение вдоль стены
@@ -6095,11 +6103,11 @@ function bindSVG(){if(!S.showBind)return '';const px=1/V.k,col='#c2410c';let h='
   return `<g pointer-events="none">${h}</g>`}
 // --- 3D: стены, которые закрывают вид, скрываются; клик по стене — скрыть/вернуть
 const vwHidden=new Set();
-function vwWalls(){if(!R3||!R3.camera)return;const cp=R3.camera.position,auto=v3opt.wcut;const root=R3.root||R3.group;
-  root.traverse(o=>{const w=o.userData&&o.userData.wseg;if(!w)return;let hid=vwHidden.has(w.key);if(!hid&&auto&&w.ext){const dx=cp.x-w.c[0]*M3,dz=cp.z-w.c[1]*M3;hid=dx*w.o[0]+dz*w.o[1]>0.3}o.visible=!hid})}
+function vwWalls(){if(!R3||!R3.camera)return;const cp=R3.camera.position,auto=v3opt.wcut&&!walk;const root=R3.root||R3.group;
+  root.traverse(o=>{const w=o.userData&&o.userData.wseg;if(!w)return;let hid=!walk&&vwHidden.has(w.key);if(!hid&&auto&&w.ext){const dx=cp.x-w.c[0]*M3,dz=cp.z-w.c[1]*M3;hid=dx*w.o[0]+dz*w.o[1]>0.3}o.visible=!hid})}
 function vwWallTap(hs){for(const h of hs){let o=h.object;while(o&&!(o.userData&&o.userData.wseg))o=o.parent;if(o){const k=o.userData.wseg.key;if(vwHidden.has(k))vwHidden.delete(k);else vwHidden.add(k);vwWalls();return true}if(h.distance>0)break}return false}
 // --- режим просмотра
-function viewerInit(){document.body.classList.add('viewer');v3opt.wcut=true;S.showBind=S.showBind??true;
+function viewerInit(){document.body.classList.add('viewer');v3opt.wcut=false;S.showBind=S.showBind??true;
   const hdr=document.querySelector('header.top .tact');if(hdr){const b=document.createElement('button');b.type='button';b.className='tbtn p';b.id='vwOpenB';b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h6l2 2h8v10H4z"/></svg><span class="lb">Открыть проект</span>';b.onclick=vwPick;hdr.prepend(b)}
   const ro=new MutationObserver(()=>{for(const x of document.querySelectorAll('#ctx input,#ctx select,#ctx textarea,#ctx button'))if(!x.disabled&&!x.closest('[data-vok]'))x.disabled=true});ro.observe($('ctx'),{childList:true,subtree:true});
   // тач: один палец — сдвиг, два — масштаб; перетаскивание объектов отключено
@@ -6110,10 +6118,10 @@ function viewerInit(){document.body.classList.add('viewer');v3opt.wcut=true;S.sh
     if(drag){drag=null}if(pstart&&!pan&&Math.hypot(e.clientX-pstart[0],e.clientY-pstart[1])>6){pan={ox:pstart[2],oy:pstart[3],x:pstart[0],y:pstart[1]}}},true);
   const up=e=>{pts.delete(e.pointerId);if(pts.size<2)pin=null;if(!pts.size)pstart=null};addEventListener('pointerup',up,true);addEventListener('pointercancel',up,true);
   addEventListener('keydown',e=>{if(/Delete|Backspace/.test(e.key)||(e.ctrlKey||e.metaKey)&&/Key[ZYXDV]/.test(e.code)){e.stopImmediatePropagation();e.preventDefault()}},true);
-  setTool('select');if($('v3wcut'))$('v3wcut').checked=true;
+  setTool('select');if($('v3wcut'))$('v3wcut').checked=false;
   const fb=document.createElement('div');fb.id='vwFab';fb.innerHTML='<button type="button" id="vwLay">☰ Слои</button>';document.querySelector('.cvw')?.appendChild(fb)||document.body.appendChild(fb);
   fb.addEventListener('click',()=>{document.body.classList.toggle('vwLay');$('vwLay').textContent=document.body.classList.contains('vwLay')?'✕ Закрыть':'☰ Слои'});
-  for(const id of ['v3iso','v3top','v3front'])$(id)?.addEventListener('click',()=>{document.body.classList.remove('vwLay');$('vwLay').textContent='☰ Слои'});
+  for(const id of ['v3iso','v3top','v3front','v3walk'])$(id)?.addEventListener('click',()=>{document.body.classList.remove('vwLay');$('vwLay').textContent='☰ Слои'});
   const sv=setView;setView=function(v){const r=sv.apply(this,arguments);if(v==='3d')setTimeout(()=>{try{fit3D('iso')}catch(e){}},350);return r};
   let rt=null;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{try{if(view3d&&R3)fit3D('iso');else fit()}catch(e){}},300)});
   const selObs=()=>document.body.classList.toggle('vwSel',!!(sel||selEl||selOp||selFu||selRoom||selPo||selDim||selCt||multi));new MutationObserver(selObs).observe($('ctx'),{childList:true,subtree:true});selObs();
