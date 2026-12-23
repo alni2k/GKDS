@@ -6033,13 +6033,20 @@ function vwPayload(){const o=JSON.parse(JSON.stringify({...projData(),projName:S
 const b64u=b=>{let s='';const a=new Uint8Array(b);for(let i=0;i<a.length;i+=8192)s+=String.fromCharCode.apply(null,a.subarray(i,i+8192));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
 const ub64u=t=>{const s=atob(t.replace(/-/g,'+').replace(/_/g,'/'));const a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return a};
 async function vwPack(o){const cs=new CompressionStream('deflate-raw');const buf=await new Response(new Blob([JSON.stringify(o)]).stream().pipeThrough(cs)).arrayBuffer();return b64u(buf)}
-async function vwUnpack(t){const ds=new DecompressionStream('deflate-raw');return JSON.parse(await new Response(new Blob([ub64u(t)]).stream().pipeThrough(ds)).text())}
+let fflLib=null;function vwFflate(){if(window.fflate)return Promise.resolve(window.fflate);if(fflLib)return fflLib;fflLib=new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/fflate@0.8.2/umd/index.js';sc.onload=()=>ok(window.fflate);sc.onerror=()=>{fflLib=null;no(new Error('fflate'))};document.head.appendChild(sc)});return fflLib}
+async function vwUnpack(t){const bytes=ub64u(t);
+  try{if(typeof DecompressionStream==='undefined')throw 0;const ds=new DecompressionStream('deflate-raw');return JSON.parse(await new Response(new Blob([bytes]).stream().pipeThrough(ds)).text())}
+  catch(e){const f=await vwFflate();return JSON.parse(new TextDecoder().decode(f.inflateSync(bytes)))}}
+const vwLat=s=>{const m={а:'a',б:'b',в:'v',г:'g',д:'d',е:'e',ё:'e',ж:'zh',з:'z',и:'i',й:'y',к:'k',л:'l',м:'m',н:'n',о:'o',п:'p',р:'r',с:'s',т:'t',у:'u',ф:'f',х:'h',ц:'c',ч:'ch',ш:'sh',щ:'sch',ъ:'',ы:'y',ь:'',э:'e',ю:'yu',я:'ya'};return String(s).toLowerCase().split('').map(c=>m[c]??c).join('').replace(/[^a-z0-9._-]+/g,'-').replace(/-+/g,'-').replace(/^-|-$/g,'').slice(0,60)||'proekt'};
+function vwSiteQR(ov,base){const sec=ov.querySelector('#vwSite');if(!sec)return;const nm=sec.querySelector('input').value.trim(),url=base.replace(/#.*$/,'').replace(/\?.*$/,'')+'?f='+encodeURIComponent(nm);sec.querySelector('.qr2t').textContent=url;
+  vwQR(url).then(svg=>{const b=sec.querySelector('.qr2');b.innerHTML=svg+'<div><button type="button" class="qrBig2">Показать QR крупно / распечатать</button></div>';const s2=b.querySelector('svg');if(s2){s2.style.width='220px';s2.style.height='220px'}b.querySelector('.qrBig2').onclick=()=>vwQRBig(svg,(S.projName||'Проект')+' — для монтажа')}).catch(()=>{})}
 function vwName(){return (S.projName||'проект').replace(/[^\p{L}\p{N} _.-]/gu,'_')}
 async function vwExportFile(){const txt=JSON.stringify(vwPayload());await saveFile(vwName()+'.bk',new Blob([txt],{type:'application/octet-stream'}),'application/octet-stream');toast('Файл для монтажа сохранён — отправь его работнику')}
 let qrLib=null;function vwQRLib(){if(window.qrcode)return Promise.resolve(window.qrcode);if(qrLib)return qrLib;qrLib=new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js';sc.onload=()=>ok(window.qrcode);sc.onerror=()=>{qrLib=null;no(new Error('qr'))};document.head.appendChild(sc)});return qrLib}
-function vwQR(text){return vwQRLib().then(q=>{const qr=q(0,'L');qr.addData(text,'Byte');qr.make();return qr.createSvgTag({cellSize:4,margin:4,scalable:true})})}
+function vwQR(text){return vwQRLib().then(q=>{const qr=q(0,'M');qr.addData(text,'Byte');qr.make();vwQR.n=qr.getModuleCount();return qr.createSvgTag({cellSize:4,margin:4,scalable:true})})}
+function vwQRBig(svg,cap){const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;background:#fff;z-index:120;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px';d.innerHTML=svg+`<p style="font:600 16px Inter,sans-serif;text-align:center;margin:0">${esc(cap)}</p><p style="font:13px Inter,sans-serif;color:#555;margin:0">Нажми, чтобы закрыть · Ctrl+P — распечатать</p>`;const s2=d.querySelector('svg');s2.style.width='min(86vmin,640px)';s2.style.height='min(86vmin,640px)';d.onclick=()=>d.remove();document.body.appendChild(d)}
 async function vwShare(withQR){const base=vwBase();let data='';try{data=await vwPack(vwPayload())}catch(e){toast('Этот браузер не умеет сжимать данные — используй файл .bk');return}
-  const link=base+'#p='+data,fits=link.length<=2900,ov=document.createElement('div');ov.id='vwOv';
+  const link=base+'#p='+data,fits=link.length<=1100,ov=document.createElement('div');ov.id='vwOv';
   ov.innerHTML=`<div class="vwBox"><h3>Проект для монтажа — ${esc(S.projName||'без названия')}</h3>
   <p class="hint">Цены и смета в проект не попадают. Работник открывает ссылку на телефоне — видит план, привязки, 3D и ведомости. Изменить проект он не может.</p>
   <div class="f" style="display:block"><label>Ссылка (${fmt(link.length/1000,1)} тыс. знаков)</label><textarea readonly rows="3" style="width:100%;font-size:11px">${esc(link)}</textarea></div>
@@ -6047,12 +6054,14 @@ async function vwShare(withQR){const base=vwBase();let data='';try{data=await vw
   ${link.length>4000?'<p class="hint" style="color:#b45309">Ссылка длинная: в Telegram сообщение режется на 4096 знаков. Отправь лучше файл .bk — или ссылку через WhatsApp / почту.</p>':''}
   <div id="vwQR" style="text-align:center;margin:10px 0"></div>
   <p class="hint" id="vwQRt"></p>
+  ${fits?'':`<div id="vwSite" style="border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:8px 0"><b style="font-size:13px">QR, который открывает проект — через файл на сайте</b><p class="hint">1) «Скачать файл .bk». 2) Загрузи его в репозиторий GitHub рядом с просмотрщиком (Add file → Upload files). 3) Впиши имя файла — QR ниже откроет проект сразу. Имя лучше латиницей, без пробелов.</p><div class="f" style="display:block"><input value="${esc(vwLat(vwName()))}.bk" style="width:100%"></div><div class="qr2" style="text-align:center;margin:8px 0"></div><p class="hint qr2t" style="word-break:break-all"></p></div>`}
   <details style="margin-top:8px"><summary class="hint">Адрес просмотрщика</summary><div class="f" style="display:block"><input id="vwBase" value="${esc(base)}" style="width:100%"></div><p class="hint">Сюда — ссылку на опубликованный «Просмотрщик БК» (или на твой сайт, где лежит viewer.html).</p></details>
   <div class="btns" style="justify-content:flex-end"><button type="button" id="vwClose">Закрыть</button></div></div>`;
   document.body.appendChild(ov);
   const qbox=ov.querySelector('#vwQR'),qt=ov.querySelector('#vwQRt');
-  vwQR(fits?link:base).then(svg=>{qbox.innerHTML=svg;const s2=qbox.querySelector('svg');if(s2){s2.style.width='240px';s2.style.height='240px'}
-    qt.textContent=fits?'QR-код содержит весь проект — наведи камеру телефона, проект откроется сразу. Можно распечатать и наклеить на блок-контейнер.':'Проект слишком большой для одного QR-кода — QR открывает просмотрщик, а сам проект отправь файлом .bk или ссылкой.'}).catch(()=>{qt.textContent='QR-код не построился: нет интернета для библиотеки. Ссылка и файл работают.'});
+  const sec=ov.querySelector('#vwSite');if(sec)sec.querySelector('input').addEventListener('input',()=>vwSiteQR(ov,base));if(!fits)vwSiteQR(ov,base);
+  vwQR(fits?link:base).then(svg=>{qbox.innerHTML=svg+'<div><button type="button" class="qrBig">Показать QR крупно / распечатать</button></div>';const s2=qbox.querySelector('svg');if(s2){const px=Math.max(220,Math.min(340,vwQR.n*5));s2.style.width=px+'px';s2.style.height=px+'px'}qbox.querySelector('.qrBig').onclick=()=>vwQRBig(svg,fits?(S.projName||'Проект'):'Просмотрщик БК')
+    qt.textContent=fits?'QR-код содержит весь проект — наведи камеру телефона, проект откроется сразу.':'Этот QR открывает только просмотрщик. Чтобы QR открывал сам проект — сделай «QR через файл на сайте» (блок выше) или отправь файл .bk / ссылку.'}).catch(()=>{qt.textContent='QR-код не построился: нет интернета для библиотеки. Ссылка и файл работают.'});
   ov.addEventListener('click',async e=>{if(e.target===ov||e.target.id==='vwClose')ov.remove();if(e.target.id==='vwCopy'){try{await navigator.clipboard.writeText(link);toast('Ссылка скопирована')}catch(_){ov.querySelector('textarea').select()}}
     if(e.target.id==='vwSend')navigator.share({title:S.projName||'Проект',text:'Проект для монтажа',url:link}).catch(()=>{});if(e.target.id==='vwFile')vwExportFile()});
   ov.querySelector('#vwBase').addEventListener('change',e=>{try{localStorage.setItem('bk_viewer_url',e.target.value.trim())}catch(_){}ov.remove();vwShare()})}
@@ -6093,8 +6102,11 @@ function viewerInit(){document.body.classList.add('viewer');v3opt.wcut=true;S.sh
   const fb=document.createElement('div');fb.id='vwFab';fb.innerHTML='<button type="button" id="vwLay">☰ Слои</button>';document.querySelector('.cvw')?.appendChild(fb)||document.body.appendChild(fb);
   fb.addEventListener('click',()=>document.body.classList.toggle('vwLay'));
   const selObs=()=>document.body.classList.toggle('vwSel',!!(sel||selEl||selOp||selFu||selRoom||selPo||selDim||selCt||multi));new MutationObserver(selObs).observe($('ctx'),{childList:true,subtree:true});selObs();
-  const m=/^#p=([A-Za-z0-9_-]+)/.exec(location.hash);if(m){vwUnpack(m[1]).then(o=>{vwOpen(o,'ссылка');try{history.replaceState(null,'',location.pathname+location.search)}catch(_){}}).catch(()=>toast('Ссылка повреждена или обрезана — попроси файл .bk'))}
-  else if(!S._vw)vwWelcome()}
+  const m=/^#p=([A-Za-z0-9_-]+)/.exec(location.hash),fq=new URLSearchParams(location.search).get('f');
+  if(m){vwUnpack(m[1]).then(o=>{vwOpen(o,'ссылка');try{history.replaceState(null,'',location.pathname+location.search)}catch(_){}}).catch(err=>{vwWelcome();vwMsg('Ссылка повреждена или обрезана мессенджером ('+(m[1].length)+' знаков). Попроси файл .bk или ссылку через WhatsApp / почту.')})}
+  else if(fq){fetch(fq,{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.text()}).then(t=>vwOpen(JSON.parse(t),'файл на сайте')).catch(err=>{vwWelcome();vwMsg('Не удалось загрузить проект «'+fq+'»: '+(err.message||err)+'. Проверь, что файл лежит в репозитории рядом с просмотрщиком.')})}
+  else if(!S._vw){vwWelcome();if(location.hash.length>1)vwMsg('В ссылке нет проекта — это ссылка только на просмотрщик. Открой файл .bk или попроси полную ссылку.')}}
+function vwMsg(t){const w=$('vwWel');if(!w)return toast(t);let p=w.querySelector('.vwErr');if(!p){p=document.createElement('p');p.className='hint vwErr';p.style.color='#b45309';w.querySelector('.vwBox').appendChild(p)}p.textContent=t}
 
 function save(){histCheck();S.view=V;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.types&&s.chains)return s}catch(e){}return null}
