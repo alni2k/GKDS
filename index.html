@@ -205,7 +205,7 @@ body.v3full .cvw{grid-column:1/-1}body.v3full .v3ui{top:12px}body.v3full #hHint{
 .v3ui input[type=range]{width:130px;accent-color:var(--acc)}
 .cvw.is3d #svg,.cvw.is3d .hud,.cvw.is3d .fl,.cvw.is3d .zbar,.cvw.is3d #lenBox{display:none!important}
 .cvw.is3d{background:linear-gradient(180deg,light-dark(#cfe2f6,#0d1730) 0%,light-dark(#eef3fa,#111a33) 60%,light-dark(#e8ebf1,#121830) 100%)}
-.cvw.is3d #v3{display:block}.cvw.is3d .v3ui{display:flex}
+.cvw.is3d .lvbar{top:auto!important;bottom:14px;left:12px;box-shadow:0 2px 10px rgba(0,0,0,.12)}.cvw.walking .lvbar{display:none}body.viewer .cvw.is3d .lvbar{bottom:calc(16px + env(safe-area-inset-bottom))}.cvw.is3d #v3{display:block}.cvw.is3d .v3ui{display:flex}
 .help{max-width:780px!important;max-height:86vh;overflow:auto}
 .help h4{font-family:"Space Grotesk",sans-serif;font-size:16px;margin:14px 0 6px}
 .help table{border-collapse:collapse;width:100%;font-size:14px}
@@ -4479,12 +4479,13 @@ function swPick(h){if(!h||!h.point)return null;const p=[h.point.x/M3,h.point.z/M
   if(!best)return null;const it=best.it,n=it.n||[0,-1],u=[-n[1],n[0]],s=dot(sub(p,it.p),u);return {it,ki:it.keys.length>1?(s<0?0:1):0}}
 function swToggle(P){const it=P.it,k=it.keys[P.ki],K=v3opt.keys||(v3opt.keys={}),cur=(k in K)?!!K[k]:!!v3opt.night;K[k]=!cur;
   const n=(S.elec||[]).filter(x=>ELT[x.t]&&ELT[x.t].lamp&&(x.k??1)===k).length;build3D();toast(`Выключатель${it.keys.length>1?' · клавиша '+(P.ki+1):''}: группа «${k}» ${K[k]?'включена':'выключена'} (${n} светильн.)`)}
-function opnHook(){const el=R3.renderer.domElement;let d0=null;
-  el.addEventListener('pointerdown',e=>{d0=[e.clientX,e.clientY]});
-  el.addEventListener('pointerup',e=>{if(!d0||e.button!==0)return;if(Math.hypot(e.clientX-d0[0],e.clientY-d0[1])>4)return;
+function opnHook(){const el=R3.renderer.domElement,host=el.parentElement||el;let d0=null;
+  host.addEventListener('pointerdown',e=>{d0=[e.clientX,e.clientY]});
+  host.addEventListener('pointerup',e=>{if(!d0||e.button!==0)return;if(Math.hypot(e.clientX-d0[0],e.clientY-d0[1])>4)return;
     const r=el.getBoundingClientRect(),v=new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1),rc=new THREE.Raycaster();rc.setFromCamera(v,R3.camera);
-    const hs=rc.intersectObjects(R3.group.children,true);{const P=swPick(hs[0]);if(P){swToggle(P);return}}if((VIEWER||v3opt.wcut)&&vwWallTap(hs))return;
-    for(const h of rc.intersectObjects(R3.group.children,true)){let o=h.object;while(o&&!o.userData.opn)o=o.parent;if(o){opnToggle(o,e.shiftKey);return}if(h.distance>0)break}});
+    const hs=rc.intersectObjects(R3.group.children,true);{const P=swPick(hs[0]);if(P){swToggle(P);return}}
+    for(const h of hs){let o=h.object;while(o&&!o.userData.opn)o=o.parent;if(o){opnToggle(o,e.shiftKey);return}if(h.distance>0)break}
+    if(v3opt.wcut&&!walk)vwWallTap(hs)});
   el.addEventListener('pointermove',e=>{if(e.buttons)return;const r=el.getBoundingClientRect(),v=new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1),rc=new THREE.Raycaster();rc.setFromCamera(v,R3.camera);
     const h=rc.intersectObjects(R3.group.children,true)[0];let o=h&&h.object;while(o&&!o.userData.opn)o=o.parent;el.style.cursor=o||swPick(h)?'pointer':''})}
 // ================= 3D =================
