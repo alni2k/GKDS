@@ -352,7 +352,7 @@ body.v-sheets .work{display:none}body:not(.v-sheets) .spec{display:none}
       <label for="gridStep" title="Шаг привязки">Шаг <select id="gridStep"><option value="10">10</option><option value="50">50</option><option value="100">100</option><option value="500">500</option></select></label>
       <label title="Орто (Shift — временно)"><input type="checkbox" id="ortho" checked>Орто</label>
       <label title="Размеры внутри помещений"><input type="checkbox" id="roomDims" checked>Размеры</label>
-      <label title="Координационные оси"><input type="checkbox" id="axesT" checked>Оси</label><label title="Показывать электрику на плане"><input type="checkbox" id="shEl" checked>Электрика</label><label title="Привязки: расстояние от угла стены до розеток, выключателей, светильников, приборов и высота от пола"><input type="checkbox" id="shBind">Привязки</label><label title="Показывать сантехнику на плане: приборы, бойлеры, трубы"><input type="checkbox" id="shPl" checked>Сантехника</label><label title="Показывать мебель на плане"><input type="checkbox" id="shFu" checked>Мебель</label><label title="Подписи у приборов, мебели и кондиционеров"><input type="checkbox" id="shLb" checked>Пометки</label>
+      <label title="Координационные оси"><input type="checkbox" id="axesT" checked>Оси</label><label title="Показывать электрику на плане"><input type="checkbox" id="shEl" checked>Электрика</label><label title="Привязки: расстояние от угла стены до розеток, выключателей, светильников, приборов и высота от пола"><input type="checkbox" id="shBind">Привязки</label><label title="Сетка на плане"><input type="checkbox" id="shGr">Сетка</label><button type="button" id="bThm" title="Светлый / тёмный фон" style="border:1px solid var(--line);background:none;color:var(--ink);border-radius:8px;padding:3px 9px;font:500 13px Inter,sans-serif;cursor:pointer">☀ / ☾ Фон</button><label title="Показывать сантехнику на плане: приборы, бойлеры, трубы"><input type="checkbox" id="shPl" checked>Сантехника</label><label title="Показывать мебель на плане"><input type="checkbox" id="shFu" checked>Мебель</label><label title="Подписи у приборов, мебели и кондиционеров"><input type="checkbox" id="shLb" checked>Пометки</label>
       <span class="sep"></span>
       <button type="button" id="zOut" aria-label="Отдалить">−</button><span id="zPct">100%</span><button type="button" id="zIn" aria-label="Приблизить">+</button>
       <button type="button" id="zFit" title="Показать всё">Всё</button>
@@ -1097,7 +1097,7 @@ function gridSVG(){
     <pattern id="gmaj" patternUnits="userSpaceOnUse" width="${mj}" height="${mj}"><rect width="${mj}" height="${mj}" fill="url(#gmin)"/><path d="M${mj} 0V${mj}M0 ${mj}H${mj}" stroke="var(--gmaj)" stroke-width="${px*1.2}" fill="none"/></pattern>
     <pattern id="ins" patternUnits="userSpaceOnUse" width="40" height="40" patternTransform="rotate(45)"><rect width="40" height="40" fill="#f3dc8f"/><rect width="9" height="40" fill="#d1b24f"/></pattern>
   </defs>
-  <rect x="${x0}" y="${y0}" width="${W/V.k}" height="${H/V.k}" fill="url(#gmaj)"/>
+  <rect x="${x0}" y="${y0}" width="${W/V.k}" height="${H/V.k}" fill="${S.noGrid?'none':'url(#gmaj)'}"/>
   <path d="M-300 0H300M0 -300V300" stroke="#e4002b" stroke-width="${px}" opacity=".5"/>${gl}`;
 }
 function measSVG(a,b){
@@ -6007,8 +6007,8 @@ $('gridStep').addEventListener('change',e=>{S.grid=+e.target.value;save()});
 $('ortho').addEventListener('change',e=>{S.ortho=e.target.checked;save()});
 $('roomDims').addEventListener('change',e=>{S.roomDims=e.target.checked;draw();save()});
 $('axesT').addEventListener('change',e=>{S.axes=e.target.checked;draw();save()});
-for(const [id,k] of [['shEl','hideEl'],['shPl','hidePl'],['shFu','hideFu'],['shLb','hideLb']])$(id).addEventListener('change',e=>{S[k]=!e.target.checked;draw();save()});$('shBind').addEventListener('change',e=>{S.showBind=e.target.checked;draw();save()});
-function syncShow(){for(const [id,k] of [['shEl','hideEl'],['shPl','hidePl'],['shFu','hideFu'],['shLb','hideLb']])if($(id))$(id).checked=!S[k];if($('shBind'))$('shBind').checked=!!S.showBind}
+for(const [id,k] of [['shEl','hideEl'],['shPl','hidePl'],['shFu','hideFu'],['shLb','hideLb']])$(id).addEventListener('change',e=>{S[k]=!e.target.checked;draw();save()});$('shBind').addEventListener('change',e=>{S.showBind=e.target.checked;draw();save()});$('shGr').addEventListener('change',e=>{S.noGrid=!e.target.checked;draw();save()});$('bThm').addEventListener('click',()=>{const cur=document.documentElement.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');setTheme(cur==='dark'?'light':'dark')});
+function syncShow(){for(const [id,k] of [['shEl','hideEl'],['shPl','hidePl'],['shFu','hideFu'],['shLb','hideLb']])if($(id))$(id).checked=!S[k];if($('shBind'))$('shBind').checked=!!S.showBind;if($('shGr'))$('shGr').checked=!S.noGrid}
 $('bClear').onclick=()=>{if(!S.chains.length&&!S.rooms.length&&!S.dims.length)return;mutate(()=>{S.chains=[];S.rooms=[];S.guides=[];S.dims=[];S.openings=[];sel=null;selRoom=null;selDim=null;meas=null})};
 
 // ---------- сохранение ----------
@@ -6120,7 +6120,7 @@ async function vwShare(withQR){const base=vwBase();let data='';try{data=await vw
     if(e.target.id==='vwSend')navigator.share({title:S.projName||'Проект',text:'Проект для монтажа',url:link}).catch(()=>{});if(e.target.id==='vwFile')vwExportFile()});
   ov.querySelector('#vwBase').addEventListener('change',e=>{try{localStorage.setItem('bk_viewer_url',e.target.value.trim())}catch(_){}ov.remove();vwShare()})}
 // --- открытие проекта в просмотрщике
-function vwOpen(o,src){const d=o&&o.S?o.S:o;if(!d||!d.types||!d.chains){toast('Это не файл проекта');return}applyProject(d,null,d.projName||'Проект');S._vw=1;S.showBind=true;syncShow();draw();save();$('vwWel')?.remove();toast('Открыт: '+(d.projName||'проект')+(src?' ('+src+')':''))}
+function vwOpen(o,src){const d=o&&o.S?o.S:o;if(!d||!d.types||!d.chains){toast('Это не файл проекта');return}applyProject(d,null,d.projName||'Проект');S._vw=1;S.showBind=false;syncShow();draw();save();$('vwWel')?.remove();toast('Открыт: '+(d.projName||'проект')+(src?' ('+src+')':''))}
 function vwPick(){const i=document.createElement('input');i.type='file';i.onchange=async()=>{const f=i.files[0];if(!f)return;try{vwOpen(JSON.parse(await f.text()),'файл')}catch(e){toast('Файл не читается — нужен .bk из конструктора')}};i.click()}
 function vwWelcome(){if($('vwWel'))return;const d=document.createElement('div');d.id='vwWel';d.innerHTML=`<div class="vwBox" style="text-align:center"><h3>Просмотр проекта</h3><p class="hint">Открой файл проекта <b>.bk</b>, который прислал менеджер, или открой ссылку / QR-код из конструктора.</p><div class="btns" style="justify-content:center"><button type="button" class="p" id="vwPick2">Открыть файл проекта</button></div><p class="hint" style="margin-top:14px">Совет: «Поделиться → На экран “Домой”» — просмотрщик будет открываться как приложение.</p><p style="margin-top:10px"><button type="button" id="vwHelp2" style="background:none;border:0;color:#1f4596;font:600 15px Inter,sans-serif;text-decoration:underline;cursor:pointer">❓ Как пользоваться</button></p></div>`;document.body.appendChild(d);d.querySelector('#vwPick2').onclick=vwPick;d.querySelector('#vwHelp2').onclick=vwHelp}
 // --- привязки на плане: от ближайшего угла стены до прибора и высота
@@ -6141,7 +6141,7 @@ function vwWalls(){if(!R3||!R3.camera)return;const cp=R3.camera.position,auto=v3
   root.traverse(o=>{const w=o.userData&&o.userData.wseg;if(!w)return;let hid=!walk&&vwHidden.has(w.key);if(!hid&&auto&&w.ext){const dx=cp.x-w.c[0]*M3,dz=cp.z-w.c[1]*M3;hid=dx*w.o[0]+dz*w.o[1]>0.3}o.visible=!hid})}
 function vwWallTap(hs){for(const h of hs){let o=h.object;while(o&&!(o.userData&&o.userData.wseg))o=o.parent;if(o){const k=o.userData.wseg.key;if(vwHidden.has(k))vwHidden.delete(k);else vwHidden.add(k);vwWalls();return true}if(h.distance>0)break}return false}
 // --- режим просмотра
-function viewerInit(){document.body.classList.add('viewer');v3opt.wcut=false;S.showBind=S.showBind??true;
+function viewerInit(){document.body.classList.add('viewer');v3opt.wcut=false;S.showBind=!!S.showBind;
   const hdr=document.querySelector('header.top .tact');if(hdr){const b=document.createElement('button');b.type='button';b.className='tbtn p';b.id='vwOpenB';b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h6l2 2h8v10H4z"/></svg><span class="lb">Открыть проект</span>';b.onclick=vwPick;hdr.prepend(b)}
   const ro=new MutationObserver(()=>{for(const x of document.querySelectorAll('#ctx input,#ctx select,#ctx textarea,#ctx button'))if(!x.disabled&&!x.closest('[data-vok]'))x.disabled=true});ro.observe($('ctx'),{childList:true,subtree:true});
   // тач: один палец — сдвиг, два — масштаб; перетаскивание объектов отключено
@@ -6182,7 +6182,7 @@ return `<h3 style="font-size:20px;margin-top:0">Как пользоваться 
 <p class="hint" style="margin-top:2px">Здесь только смотреть: изменить проект нельзя, цен нет.</p>
 <h4>Открыть проект</h4><ul>${T.open}</ul>
 <h4>План</h4><ul><li>${T.pan}</li><li>${T.tap} по двери, окну, розетке, помещению — ${T.sel} размеры и описание.</li>
-<li>${T.lay}: включить/выключить Размеры, Оси, Электрику, <b>Привязки</b> (расстояния от стен до розеток, дверей, приборов), Сантехнику, Мебель.</li>
+<li>${T.lay}: включить/выключить Размеры, Оси, Электрику, <b>Привязки</b> (расстояния от стен до розеток, дверей, приборов), Сантехнику, Мебель, <b>Сетку</b>; кнопка <b>☀ / ☾ Фон</b> — светлый или тёмный фон.</li>
 <li>Если этажей несколько — кнопки <b>1 эт. / 2 эт.</b> (на плане сверху слева, в 3D — снизу слева).</li></ul>
 <h4>3D</h4><ul><li>${T.r3}</li><li>${T.tap} по двери или окну — открыть/закрыть, по выключателю — включить свет.</li>
 <li>В «☰ Слои»: Изометрия, Сверху, Фасад, Каркас, Кровля, Потолок. <b>Разрез стен</b> — включи, и ${T.tap.toLowerCase()} по стене прячет/возвращает её, чтобы заглянуть внутрь.</li></ul>
