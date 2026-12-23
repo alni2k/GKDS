@@ -6058,10 +6058,27 @@ async function vwUnpack(t){const bytes=ub64u(t);
   try{if(typeof DecompressionStream==='undefined')throw 0;const ds=new DecompressionStream('deflate-raw');return JSON.parse(await new Response(new Blob([bytes]).stream().pipeThrough(ds)).text())}
   catch(e){const f=await vwFflate();return JSON.parse(new TextDecoder().decode(f.inflateSync(bytes)))}}
 const vwLat=s=>{const m={а:'a',б:'b',в:'v',г:'g',д:'d',е:'e',ё:'e',ж:'zh',з:'z',и:'i',й:'y',к:'k',л:'l',м:'m',н:'n',о:'o',п:'p',р:'r',с:'s',т:'t',у:'u',ф:'f',х:'h',ц:'c',ч:'ch',ш:'sh',щ:'sch',ъ:'',ы:'y',ь:'',э:'e',ю:'yu',я:'ya'};return String(s).toLowerCase().split('').map(c=>m[c]??c).join('').replace(/[^a-z0-9._-]+/g,'-').replace(/-+/g,'-').replace(/^-|-$/g,'').slice(0,60)||'proekt'};
-function vwSiteQR(ov,base){const sec=ov.querySelector('#vwSite');if(!sec)return;const nm=sec.querySelector('input').value.trim(),url=base.replace(/#.*$/,'').replace(/\?.*$/,'')+'?f='+encodeURIComponent(nm);sec.querySelector('.qr2t').textContent=url;
+function vwSiteQR(ov,base){const sec=ov.querySelector('#vwSite');if(!sec)return;const nm=vwLat(sec.querySelector('.vwFn').value.trim().replace(/\.bk$/i,''))+'.bk',url=base.replace(/#.*$/,'').replace(/\?.*$/,'')+'?f='+encodeURIComponent(nm);sec.querySelector('.qr2t').textContent=url;
   vwQR(url).then(svg=>{const b=sec.querySelector('.qr2');b.innerHTML=svg+'<div><button type="button" class="qrBig2">Показать QR крупно / распечатать</button></div>';const s2=b.querySelector('svg');if(s2){s2.style.width='220px';s2.style.height='220px'}b.querySelector('.qrBig2').onclick=()=>vwQRBig(svg,(S.projName||'Проект')+' — для монтажа')}).catch(()=>{})}
+const vwGhTok=()=>{try{return localStorage.getItem('bk_gh_tok')||''}catch(e){return ''}};
+function vwGhRepo(base){try{const r=localStorage.getItem('bk_gh_repo');if(r)return r}catch(e){}const m=/^https:\/\/([^.\/]+)\.github\.io\/([^\/?#]+)/i.exec(base||'');return m?m[1]+'/'+m[2]:''}
+async function vwGhUpload(ov,base){const sec=ov.querySelector('#vwSite'),st=sec.querySelector('.vwGhSt'),set=sec.querySelector('.vwGhSet');const say=(t,c)=>{st.textContent=t;st.style.color=c||''};
+  const fn=sec.querySelector('.vwFn');fn.value=vwLat(fn.value.replace(/\.bk$/i,''))+'.bk';const name=fn.value,repo=(sec.querySelector('.vwRepo').value||'').trim(),tok=vwGhTok();
+  if(!/^[\w.-]+\/[\w.-]+$/.test(repo)){set.open=true;say('Впиши репозиторий в виде владелец/имя, например alni2k/GKDS','#b45309');return}
+  if(!tok){set.open=true;say('Нужен токен GitHub — вставь его в «Настройки GitHub» (один раз).','#b45309');return}
+  try{localStorage.setItem('bk_gh_repo',repo)}catch(_){}
+  const api=`https://api.github.com/repos/${repo}/contents/${encodeURIComponent(name)}`,H={Authorization:'Bearer '+tok,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'};
+  say('Загружаю на GitHub…');const btn=sec.querySelector('#vwGh');btn.disabled=true;
+  try{let sha=null;const g=await fetch(api+'?ref=main',{headers:H,cache:'no-store'});if(g.status===200){sha=(await g.json()).sha}else if(g.status===401||g.status===403){throw new Error(g.status===401?'токен не подошёл (401) — создай новый':'нет прав на запись (403) — у токена должно быть Contents: Read and write для '+repo)}else if(g.status!==404)throw new Error('GitHub ответил '+g.status);
+    const bytes=new TextEncoder().encode(JSON.stringify(vwPayload()));let bin='';for(let i=0;i<bytes.length;i+=8192)bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+8192));
+    const p=await fetch(api,{method:'PUT',headers:{...H,'Content-Type':'application/json'},body:JSON.stringify({message:(sha?'Обновлён проект ':'Проект ')+name,content:btoa(bin),branch:'main',...(sha?{sha}:{})})});
+    if(!p.ok){let m='';try{m=(await p.json()).message}catch(_){}throw new Error('GitHub '+p.status+(m?': '+m:''))}
+    vwSiteQR(ov,base);say((sha?'Обновлено':'Залито')+` на GitHub: ${name}. Сайт обновится через ~1 минуту — потом QR откроет проект.`,'#15803d');
+    const url=base.replace(/[?#].*$/,'').replace(/\/?$/,'/')+encodeURIComponent(name);let n=0;const poll=async()=>{n++;try{const r=await fetch(url+'?t='+Date.now(),{cache:'no-store'});if(r.ok){say(`Готово: ${name} уже на сайте — QR работает.`,'#15803d');return}}catch(_){}if(n<20)setTimeout(poll,6000)};setTimeout(poll,8000)}
+  catch(err){say('Не получилось: '+(err&&err.message||err)+(String(err).includes('Failed to fetch')?' — браузер не пустил запрос к GitHub. Открой локальную версию конструктора (index.html на компьютере).':''),'#e4002b')}
+  finally{btn.disabled=false}}
 function vwName(){return (S.projName||'проект').replace(/[^\p{L}\p{N} _.-]/gu,'_')}
-async function vwExportFile(){const txt=JSON.stringify(vwPayload());await saveFile(vwName()+'.bk',new Blob([txt],{type:'application/octet-stream'}),'application/octet-stream');toast('Файл для монтажа сохранён — отправь его работнику')}
+async function vwExportFile(nm){const txt=JSON.stringify(vwPayload());await saveFile(nm?vwLat(String(nm).replace(/\.bk$/i,''))+'.bk':vwLat(vwName())+'.bk',new Blob([txt],{type:'application/octet-stream'}),'application/octet-stream');toast('Файл для монтажа сохранён — отправь его работнику')}
 let qrLib=null;function vwQRLib(){if(window.qrcode)return Promise.resolve(window.qrcode);if(qrLib)return qrLib;qrLib=new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js';sc.onload=()=>ok(window.qrcode);sc.onerror=()=>{qrLib=null;no(new Error('qr'))};document.head.appendChild(sc)});return qrLib}
 function vwQR(text){return vwQRLib().then(q=>{const qr=q(0,'M');qr.addData(text,'Byte');qr.make();vwQR.n=qr.getModuleCount();return qr.createSvgTag({cellSize:4,margin:4,scalable:true})})}
 function vwQRBig(svg,cap){const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;background:#fff;z-index:120;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px';d.innerHTML=svg+`<p style="font:600 16px Inter,sans-serif;text-align:center;margin:0">${esc(cap)}</p><p style="font:13px Inter,sans-serif;color:#555;margin:0">Нажми, чтобы закрыть · Ctrl+P — распечатать</p>`;const s2=d.querySelector('svg');s2.style.width='min(86vmin,640px)';s2.style.height='min(86vmin,640px)';d.onclick=()=>d.remove();document.body.appendChild(d)}
@@ -6074,12 +6091,25 @@ async function vwShare(withQR){const base=vwBase();let data='';try{data=await vw
   ${link.length>4000?'<p class="hint" style="color:#b45309">Ссылка длинная: в Telegram сообщение режется на 4096 знаков. Отправь лучше файл .bk — или ссылку через WhatsApp / почту.</p>':''}
   <div id="vwQR" style="text-align:center;margin:10px 0"></div>
   <p class="hint" id="vwQRt"></p>
-  ${fits?'':`<div id="vwSite" style="border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:8px 0"><b style="font-size:13px">QR, который открывает проект — через файл на сайте</b><p class="hint">1) «Скачать файл .bk». 2) Загрузи его в репозиторий GitHub рядом с просмотрщиком (Add file → Upload files). 3) Впиши имя файла — QR ниже откроет проект сразу. Имя лучше латиницей, без пробелов.</p><div class="f" style="display:block"><input value="${esc(vwLat(vwName()))}.bk" style="width:100%"></div><div class="qr2" style="text-align:center;margin:8px 0"></div><p class="hint qr2t" style="word-break:break-all"></p></div>`}
+  <div id="vwSite" style="border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:8px 0"><b style="font-size:13px">QR, который открывает проект — через файл на сайте</b>
+  <p class="hint">Имя файла — латиницей. «Залить на GitHub» загрузит файл в репозиторий сам; при повторной заливке с тем же именем QR не меняется, а проект на телефоне обновится.</p>
+  <div class="f" style="display:block"><input class="vwFn" value="${esc(vwLat(vwName()))}.bk" style="width:100%"></div>
+  <div class="btns"><button type="button" class="p" id="vwGh">Залить на GitHub и дать QR</button><button type="button" id="vwFile2">Скачать файл .bk (залить вручную)</button></div>
+  <p class="hint vwGhSt"></p>
+  <details class="vwGhSet"><summary class="hint">Настройки GitHub</summary>
+   <div class="f" style="display:block"><label>Репозиторий (владелец/имя)</label><input class="vwRepo" value="${esc(vwGhRepo(base))}" style="width:100%" placeholder="alni2k/GKDS"></div>
+   <div class="f" style="display:block"><label>Токен доступа (fine-grained, Contents: Read and write, только этот репозиторий)</label><input class="vwTok" type="password" value="${vwGhTok()?'••••••••':''}" style="width:100%" placeholder="github_pat_..."></div>
+   <p class="hint">Токен хранится только в этом браузере на этом компьютере. В проект, ссылки и QR он не попадает.</p></details>
+  <div class="qr2" style="text-align:center;margin:8px 0"></div><p class="hint qr2t" style="word-break:break-all"></p></div>
   <details style="margin-top:8px"><summary class="hint">Адрес просмотрщика</summary><div class="f" style="display:block"><input id="vwBase" value="${esc(base)}" style="width:100%"></div><p class="hint">Сюда — ссылку на опубликованный «Просмотрщик БК» (или на твой сайт, где лежит viewer.html).</p></details>
   <div class="btns" style="justify-content:flex-end"><button type="button" id="vwClose">Закрыть</button></div></div>`;
   document.body.appendChild(ov);
   const qbox=ov.querySelector('#vwQR'),qt=ov.querySelector('#vwQRt');
-  const sec=ov.querySelector('#vwSite');if(sec)sec.querySelector('input').addEventListener('input',()=>vwSiteQR(ov,base));if(!fits)vwSiteQR(ov,base);
+  const sec=ov.querySelector('#vwSite');if(sec){const fn=sec.querySelector('.vwFn');fn.addEventListener('change',()=>{fn.value=vwLat(fn.value.replace(/\.bk$/i,''))+'.bk';vwSiteQR(ov,base)});fn.addEventListener('input',()=>vwSiteQR(ov,base));vwSiteQR(ov,base);
+    sec.querySelector('.vwRepo').addEventListener('change',e=>{try{localStorage.setItem('bk_gh_repo',e.target.value.trim())}catch(_){}});
+    sec.querySelector('.vwTok').addEventListener('change',e=>{const v=e.target.value.trim();if(v&&!/^•+$/.test(v)){try{localStorage.setItem('bk_gh_tok',v)}catch(_){}e.target.value='••••••••'}else if(!v){try{localStorage.removeItem('bk_gh_tok')}catch(_){}}});
+    sec.querySelector('#vwFile2').onclick=()=>vwExportFile(sec.querySelector('.vwFn').value);
+    sec.querySelector('#vwGh').onclick=()=>vwGhUpload(ov,base)}
   vwQR(fits?link:base).then(svg=>{qbox.innerHTML=svg+'<div><button type="button" class="qrBig">Показать QR крупно / распечатать</button></div>';const s2=qbox.querySelector('svg');if(s2){const px=Math.max(220,Math.min(340,vwQR.n*5));s2.style.width=px+'px';s2.style.height=px+'px'}qbox.querySelector('.qrBig').onclick=()=>vwQRBig(svg,fits?(S.projName||'Проект'):'Просмотрщик БК')
     qt.textContent=fits?'QR-код содержит весь проект — наведи камеру телефона, проект откроется сразу.':'Этот QR открывает только просмотрщик. Чтобы QR открывал сам проект — сделай «QR через файл на сайте» (блок выше) или отправь файл .bk / ссылку.'}).catch(()=>{qt.textContent='QR-код не построился: нет интернета для библиотеки. Ссылка и файл работают.'});
   ov.addEventListener('click',async e=>{if(e.target===ov||e.target.id==='vwClose')ov.remove();if(e.target.id==='vwCopy'){try{await navigator.clipboard.writeText(link);toast('Ссылка скопирована')}catch(_){ov.querySelector('textarea').select()}}
