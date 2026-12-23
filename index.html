@@ -4635,7 +4635,7 @@ function build3DLv(){
     const g=geom(ch);if(!g)continue;const sk=wallSkin(g.ty),mo=sk.mo,mi=sk.mi;
     const n=g.pts.length,a=g.a,T=g.T,O0=g.O[0],OI=g.O[g.O.length-1];let cum=0;
     for(let k=0;k<g.nseg;k++){
-      const cum0=cum;cum+=dist(g.pts[k],g.pts[(k+1)%n]);
+      const cum0=cum;cum+=dist(g.pts[k],g.pts[(k+1)%n]);const wn0=R3.group.children.length;
       const p0=g.pts[k],p1=g.pts[(k+1)%n],u=unit(sub(p1,p0)),nn=[-u[1]*g.sg,u[0]*g.sg],Pt=(t,d)=>add(add(p0,mul(u,t)),mul(nn,d));
       const so0=dot(sub(O0[k],p0),u),so1=dot(sub(O0[(k+1)%n],p0),u),si0=dot(sub(OI[k],p0),u),si1=dot(sub(OI[(k+1)%n],p0),u);
       const ops=S.openings.filter(o=>o.c===ch.id&&o.k===k).map(o=>({o,G:opGeom(o)})).filter(x=>x.G).sort((x,y)=>x.G.s-y.G.s);
@@ -4769,6 +4769,7 @@ function build3DLv(){
         }
       }
       piece(co,so1,ci,si1,Y0,H);
+      for(let i=wn0;i<R3.group.children.length;i++)if(!R3.group.children[i].userData.wseg)R3.group.children[i].userData.wseg=wk;
     }
   }
   // полы и потолки по замкнутым контурам
